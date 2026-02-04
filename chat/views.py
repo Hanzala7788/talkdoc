@@ -16,7 +16,7 @@ class DocumentUploadView(views.APIView):
         if serializer.is_valid():
             document = serializer.save()
             try:
-                process_document(document.file.path)
+                process_document(document.file.path, document.id)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             except Exception as e:
                 return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -58,9 +58,10 @@ class DatabaseDetailView(views.APIView):
 class ChatView(views.APIView):
     def post(self, request, *args, **kwargs):
         question = request.data.get('question')
+        history = request.data.get('history', [])
         db_id = request.data.get('db_id')
-        doc_id = request.data.get('doc_id') # Optional: if user wants to chat with specific doc (future)
-        mode = request.data.get('mode', 'database') # 'database' or 'document'
+        doc_id = request.data.get('doc_id')
+        mode = request.data.get('mode', 'database')
         
         if not question:
             return Response({"error": "Question is required"}, status=status.HTTP_400_BAD_REQUEST)
@@ -69,10 +70,11 @@ class ChatView(views.APIView):
             if mode == 'database':
                 if not db_id:
                     return Response({"error": "db_id is required for database mode"}, status=status.HTTP_400_BAD_REQUEST)
-                answer = get_sql_answer(db_id, question)
+                answer = get_sql_answer(db_id, question, history)
             else:
-                # Document mode (queries the shared ChromaDB index)
-                answer = get_document_answer(question)
+                if not doc_id:
+                    return Response({"error": "doc_id is required for document mode"}, status=status.HTTP_400_BAD_REQUEST)
+                answer = get_document_answer(question, doc_id, history)
                 
             return Response({"answer": answer}, status=status.HTTP_200_OK)
         except Exception as e:

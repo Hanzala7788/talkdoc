@@ -16,7 +16,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, AreaChart, Area
 } from 'recharts';
 
-const API_BASE = 'http://localhost:8003/api';
+const API_BASE = 'https://controls-front-elections-promised.trycloudflare.com/api';
 
 mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'loose' });
 
@@ -65,6 +65,7 @@ const App = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newNode, setNewNode] = useState({ name: '', connection_string: '' });
+  const [selectedFile, setSelectedFile] = useState(null);
   const [isRegistering, setIsRegistering] = useState(false);
   
   const chatEndRef = useRef(null);
@@ -98,6 +99,7 @@ const App = () => {
     try {
       const res = await axios.post(`${API_BASE}/chat/`, {
         question: msg.content,
+        history: messages, // Send full conversational context
         mode: selectedItem.type,
         db_id: selectedItem.type === 'database' ? selectedItem.id : null,
         doc_id: selectedItem.type === 'document' ? selectedItem.id : null
@@ -109,16 +111,27 @@ const App = () => {
   };
 
   const handleRegisterNode = async () => {
-    if (!newNode.name || !newNode.connection_string) return;
     setIsRegistering(true);
     try {
-      await axios.post(`${API_BASE}/databases/`, newNode);
-      await fetchDatabases();
+      if (activeMenu === 'Databases') {
+        if (!newNode.name || !newNode.connection_string) return;
+        await axios.post(`${API_BASE}/databases/`, newNode);
+        await fetchDatabases();
+      } else {
+        if (!selectedFile) return;
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        await axios.post(`${API_BASE}/documents/`, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+        await fetchDocuments();
+      }
       setIsModalOpen(false);
       setNewNode({ name: '', connection_string: '' });
+      setSelectedFile(null);
     } catch (e) {
       console.error(e);
-      alert('PROTOCOL_REJECTION: Link failed.');
+      alert('PROTOCOL_REJECTION: Signal cluster locked.');
     } finally { setIsRegistering(false); }
   };
 
@@ -296,7 +309,7 @@ const App = () => {
                   <Terminal size={18} color="#94a3b8" />
                   <input placeholder="Enter command or analytical query..." value={inputValue} onChange={e => setInputValue(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessage()} />
                   <div style={{display: 'flex', gap: 8, alignItems: 'center'}}>
-                    <Mic size={18} color="#94a3b8" />
+                    {/* <Mic size={18} color="#94a3b8" /> */}
                     <button className="btn-execute" onClick={handleSendMessage}>Execute <Send size={14} /></button>
                   </div>
                 </div>
@@ -321,30 +334,52 @@ const App = () => {
                 <button onClick={() => setIsModalOpen(false)} style={{background: 'none', border: 'none', cursor: 'pointer', color: '#64748b'}}><ChevronLeft/></button>
               </div>
               <div style={{display: 'grid', gap: 24}}>
-                <div>
-                   <label style={{fontSize: '0.65rem', fontWeight: 900, color: '#94a3b8', display: 'block', marginBottom: 8, fontFamily: 'var(--font-mono)'}}>NODE_IDENTITY</label>
-                   <input 
-                     placeholder="e.g. Cluster_Delta" 
-                     value={newNode.name}
-                     onChange={e => setNewNode({...newNode, name: e.target.value})}
-                     style={{width: '100%', padding: '12px', borderRadius: 4, border: '1px solid #e2e8f0', background: '#f8fafc', outline: 'none', fontSize: '0.9rem'}} 
-                   />
-                </div>
-                <div>
-                   <label style={{fontSize: '0.65rem', fontWeight: 900, color: '#94a3b8', display: 'block', marginBottom: 8, fontFamily: 'var(--font-mono)'}}>PROTOCOL_ENDPOINT</label>
-                   <input 
-                     placeholder="postgresql://..." 
-                     value={newNode.connection_string}
-                     onChange={e => setNewNode({...newNode, connection_string: e.target.value})}
-                     style={{width: '100%', padding: '12px', borderRadius: 4, border: '1px solid #e2e8f0', background: '#f8fafc', outline: 'none', fontSize: '0.9rem'}} 
-                   />
-                </div>
+                {activeMenu === 'Databases' ? (
+                  <>
+                    <div>
+                      <label style={{fontSize: '0.65rem', fontWeight: 900, color: '#94a3b8', display: 'block', marginBottom: 8, fontFamily: 'var(--font-mono)'}}>NODE_IDENTITY</label>
+                      <input 
+                        placeholder="e.g. Cluster_Delta" 
+                        value={newNode.name}
+                        onChange={e => setNewNode({...newNode, name: e.target.value})}
+                        style={{width: '100%', padding: '12px', borderRadius: 4, border: '1px solid #e2e8f0', background: '#f8fafc', outline: 'none', fontSize: '0.9rem'}} 
+                      />
+                    </div>
+                    <div>
+                      <label style={{fontSize: '0.65rem', fontWeight: 900, color: '#94a3b8', display: 'block', marginBottom: 8, fontFamily: 'var(--font-mono)'}}>PROTOCOL_ENDPOINT</label>
+                      <input 
+                        placeholder="postgresql://..." 
+                        value={newNode.connection_string}
+                        onChange={e => setNewNode({...newNode, connection_string: e.target.value})}
+                        style={{width: '100%', padding: '12px', borderRadius: 4, border: '1px solid #e2e8f0', background: '#f8fafc', outline: 'none', fontSize: '0.9rem'}} 
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div>
+                    <label style={{fontSize: '0.65rem', fontWeight: 900, color: '#94a3b8', display: 'block', marginBottom: 8, fontFamily: 'var(--font-mono)'}}>FILE_PAYLOAD_BUFFER</label>
+                    <div style={{border: '2px dashed #e2e8f0', borderRadius: 4, padding: '40px 20px', textAlign: 'center', background: '#f8fafc', cursor: 'pointer', position: 'relative'}}
+                      onClick={() => document.getElementById('file-upload').click()}
+                    >
+                      <input 
+                        id="file-upload"
+                        type="file" 
+                        style={{display: 'none'}} 
+                        onChange={e => setSelectedFile(e.target.files[0])}
+                      />
+                      <FileText size={32} color="#94a3b8" style={{display: 'block', margin: '0 auto 12px'}} />
+                      <span style={{fontSize: '0.8rem', fontWeight: 700, color: '#64748b'}}>
+                        {selectedFile ? selectedFile.name : 'Ingest Analytical Signal (PDF/TXT)'}
+                      </span>
+                    </div>
+                  </div>
+                )}
                 <button 
                   onClick={handleRegisterNode}
                   disabled={isRegistering}
-                  style={{background: '#0f172a', color: 'white', border: 'none', padding: '16px', borderRadius: 4, fontWeight: 800, marginTop: 8, fontSize: '0.7rem', letterSpacing: '0.05em', fontFamily: 'var(--font-mono)', cursor: 'pointer', opacity: isRegistering ? 0.7 : 1}}
+                  style={{background: '#0f172a', color: 'white', border: 'none', padding: '16px', borderRadius: 4, fontWeight: 800, marginTop: 12, fontSize: '0.7rem', letterSpacing: '0.05em', fontFamily: 'var(--font-mono)', cursor: 'pointer', opacity: isRegistering ? 0.7 : 1}}
                 >
-                  {isRegistering ? 'ESTABLISHING_LINK...' : 'CONFIRM_PROTOCOL_LINK'}
+                  {isRegistering ? (activeMenu === 'Databases' ? 'ESTABLISHING_LINK...' : 'INGESTING_PAYLOAD...') : (activeMenu === 'Databases' ? 'CONFIRM_PROTOCOL_LINK' : 'INITIALIZE_SIGNAL_READ')}
                 </button>
               </div>
             </motion.div>

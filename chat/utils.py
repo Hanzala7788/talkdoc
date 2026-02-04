@@ -37,14 +37,23 @@ FORMATTING RULES:
 """
 
 # --- SQL Database Logic ---
-def get_sql_answer(db_id, question):
+def get_sql_answer(db_id, question, history=[]):
     """
-    Connect to a database and answer a natural language question using a powerful SQL Agent.
+    Connect to a database and answer a natural language question using a powerful SQL Agent with context.
     """
     try:
         db_conn = DatabaseConnection.objects.get(id=db_id)
         db = SQLDatabase.from_uri(db_conn.connection_string)
         
+        # Format history for the agent
+        history_str = ""
+        if history:
+            history_str = "PREVIOUS CONVERSATION CONTEXT:\n"
+            for m in history:
+                role = "User" if m['role'] == 'user' else "Assistant"
+                history_str += f"{role}: {m['content']}\n"
+            history_str += "\nCURRENT TASK:\n"
+
         # Create a toolkit and agent
         toolkit = SQLDatabaseToolkit(db=db, llm=llm)
         agent_executor = create_sql_agent(  
@@ -53,10 +62,10 @@ def get_sql_answer(db_id, question):
             verbose=False,
             handle_parsing_errors=True,
             max_iterations=10,
-            prefix=REFINED_PREFIX # Use prefix to safely inject instructions
+            prefix=REFINED_PREFIX 
         )
         
-        response = agent_executor.invoke({"input": question})
+        response = agent_executor.invoke({"input": f"{history_str}{question}"})
         return response["output"]
     except Exception as e:
         if "429" in str(e) or "quota" in str(e).lower():
@@ -64,12 +73,16 @@ def get_sql_answer(db_id, question):
         return f"Error connecting to database or querying: {str(e)}"
 
 # --- Document (ChromaDB) Logic ---
-def process_document(file_path):
+def process_document(file_path, doc_id):
     """
-    Load PDF, split into chunks, and add to vector store.
+    Load PDF, split into chunks, and add to vector store with source isolation (doc_id).
     """
     loader = PyPDFLoader(file_path)
     documents = loader.load()
+    
+    # Inject isolation metadata
+    for doc in documents:
+        doc.metadata["doc_id"] = str(doc_id)
     
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=100)
     texts = text_splitter.split_documents(documents)
@@ -81,9 +94,9 @@ def process_document(file_path):
     )
     return vectorstore
 
-def get_document_answer(question):
+def get_document_answer(question, doc_id, history=[]):
     """
-    Retrieve relevant context from ChromaDB and answer the question.
+    Retrieve relevant context from ChromaDB for a specific doc_id and answer with conversational memory.
     """
     try:
         vectorstore = Chroma(
@@ -91,21 +104,30 @@ def get_document_answer(question):
             embedding_function=embeddings
         )
         
-        full_prompt = f"""Use the following pieces of context to answer the question at the end. 
-        If you don't know the answer, just say that you don't know, don't try to make up an answer.
+        # Convert history format for LangChain (ChatHistory)
+        chat_history = []
+        if history:
+            for m in history:
+                chat_history.append((m['role'], m['content']))
         
-        {REFINED_PREFIX}
+        from langchain.chains import ConversationalRetrievalChain
         
-        Question: {{query}}
-        """
+        # STRICT ISOLATION: Filter by the current doc_id
+        search_kwargs = {"filter": {"doc_id": str(doc_id)}}
         
-        qa_chain = RetrievalQA.from_chain_type(
+        qa_chain = ConversationalRetrievalChain.from_llm(
             llm=llm,
-            chain_type="stuff",
-            retriever=vectorstore.as_retriever()
+            retriever=vectorstore.as_retriever(search_kwargs=search_kwargs),
+            verbose=False
         )
         
-        response = qa_chain.invoke({"query": question})
-        return response["result"]
+        # Add the refined prefix instructions to the question
+        instructional_question = f"{REFINED_PREFIX}\n\nQuestion: {question}"
+        
+        response = qa_chain.invoke({
+            "question": instructional_question, 
+            "chat_history": chat_history
+        })
+        return response["answer"]
     except Exception as e:
         return f"Error querying document: {str(e)}"
