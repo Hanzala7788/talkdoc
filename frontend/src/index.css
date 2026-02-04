@@ -1,0 +1,384 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+:root {
+  /* THE ANALYTICAL LEDGER - ENGINEERING GRADE */
+  --bg-main: #ffffff;
+  --bg-side: #f8fafc;
+  --bg-deep: #0f172a;
+  
+  --primary: #15803d;
+  --primary-bright: #22c55e;
+  
+  --border: #e2e8f0;
+  --border-dim: #f1f5f9;
+  
+  --text-main: #0f172a;
+  --text-dim: #64748b;
+  --text-meta: #94a3b8;
+  
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-sans: 'Inter', sans-serif;
+  
+  --sidebar-w: 260px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-main);
+  color: var(--text-main);
+  height: 100vh;
+  overflow: hidden;
+}
+
+.app-layout {
+  display: flex;
+  height: 100vh;
+}
+
+/* SIDEBAR: NAVIGATOR 5.0 (MINIMALIST) */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--bg-side);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  z-index: 1000;
+}
+
+.sidebar-brand {
+  padding: 24px 20px;
+  font-weight: 800;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 8px;
+}
+
+.nav-group-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: var(--text-meta);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 12px 12px 8px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: 0.1s;
+  margin-bottom: 1px;
+}
+
+.nav-item:hover { background: white; color: var(--text-main); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.nav-item.active { background: var(--bg-deep); color: white; }
+
+.live-signal {
+  width: 6px;
+  height: 6px;
+  background: var(--primary-bright);
+  border-radius: 50%;
+  margin-left: auto;
+  box-shadow: 0 0 8px var(--primary-bright);
+}
+
+/* WORKSPACE: THE LEDGER */
+.workspace {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  position: relative;
+}
+
+.workspace-header {
+  height: 56px;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: white;
+  z-index: 500;
+}
+
+.breadcrumb {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-meta);
+}
+
+.breadcrumb span { color: var(--text-main); }
+
+.view-port {
+  flex: 1;
+  overflow-y: auto;
+  padding: 40px 0 160px; /* Ledger centered with wider margins */
+}
+
+/* MESSAGE LEDGER SYSTEM */
+.ledger-entry {
+  max-width: 900px;
+  margin: 0 auto 48px;
+  padding: 0 24px;
+}
+
+.entry-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-meta);
+}
+
+.entry-header.ai { color: var(--primary); }
+.entry-header.user { color: var(--bg-deep); }
+
+.entry-body {
+  line-height: 1.6;
+  font-size: 0.95rem;
+  color: var(--text-main);
+}
+
+/* Ledger-specific markdown overrides */
+.entry-body p { margin-bottom: 16px; }
+.entry-body h2 { font-size: 1.25rem; font-weight: 800; margin: 24px 0 12px; letter-spacing: -0.02em; }
+
+/* DATA GRIDS & CODE */
+.data-grid-container {
+  margin: 24px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-x: auto;
+  background: var(--bg-side);
+}
+
+.data-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.data-grid th {
+  background: white;
+  padding: 10px 16px;
+  text-align: left;
+  font-weight: 700;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--border);
+  text-transform: uppercase;
+  font-size: 0.65rem;
+}
+
+.data-grid td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-dim);
+  white-space: nowrap;
+}
+
+.data-grid tr:hover td { background: white; }
+
+pre {
+  background: var(--bg-deep);
+  padding: 20px;
+  border-radius: 8px;
+  margin: 16px 0;
+  overflow-x: auto;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: #4ade80;
+}
+
+/* INLINE CODE */
+p code {
+  background: var(--border-dim);
+  color: var(--primary);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+/* COMMAND CENTER: GLOBAL DOCK 5.0 */
+.command-center {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 120px;
+  background: linear-gradient(0deg, white 70%, transparent 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0 32px 32px;
+  pointer-events: none;
+  z-index: 2000;
+}
+
+.command-bar {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 800px;
+  height: 52px;
+  background: white;
+  border: 1px solid var(--bg-deep); /* Sharp high contrast */
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px 0 16px;
+  gap: 12px;
+  box-shadow: 0 10px 30px -10px rgba(0,0,0,0.1);
+}
+
+.command-bar input {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+.btn-execute {
+  height: 40px;
+  padding: 0 16px;
+  background: var(--bg-deep);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+/* STATUS FOOTER */
+.status-footer {
+  height: 28px;
+  background: var(--bg-deep);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 20px;
+}
+
+.status-item {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.4);
+  letter-spacing: 0.05em;
+}
+
+.status-item.active { color: var(--primary-bright); }
+
+/* BENTO DASHBOARD 5.0 (ENGINEERING TILES) */
+.bento-shell {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.tile-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.tile {
+  background: white;
+  border: 1px solid var(--border);
+  padding: 24px;
+  border-radius: 8px;
+}
+
+.tile-label {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: var(--text-meta);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.tile-value {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.tile.primary {
+  background: var(--bg-deep);
+  border-color: var(--bg-deep);
+  color: white;
+}
+
+/* MODAL INFRASTRUCTURE - ENGINEERING GRADE */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(12px) saturate(150%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5000;
+  padding: 40px;
+}
+
+.modal-content {
+  background: white;
+  width: 100%;
+  max-width: 500px; /* Fixed surgical width */
+  padding: 40px;
+  border-radius: 4px; /* Harder edge for engineering feel */
+  border: 1px solid var(--bg-deep);
+  box-shadow: 0 50px 100px -20px rgba(0,0,0,0.4);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-content input {
+  transition: border-color 0.2s;
+}
+
+.modal-content input:focus {
+  border-color: var(--primary);
+}
